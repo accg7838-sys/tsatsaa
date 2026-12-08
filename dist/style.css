@@ -85,14 +85,18 @@ input{width:clamp(65px,13vw,126px);accent-color:#be93ff}
   #fullscreen{padding:7px 8px}
 }
 
+.button-label{display:inline-block;pointer-events:none}
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   button{
-    transition:transform 220ms cubic-bezier(.2,.7,.25,1),background-color 180ms ease,border-color 180ms ease;
+    transition:background-color 180ms ease,border-color 180ms ease;
   }
-  button:hover{
+  .button-label{
+    transition:transform 220ms cubic-bezier(.2,.7,.25,1);
+  }
+  button:hover .button-label{
     transform:translateX(4px);
   }
-  button:active{
+  button:active .button-label{
     transform:translateX(2px);
   }
 }

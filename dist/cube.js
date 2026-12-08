@@ -113,7 +113,7 @@ byId('replay').addEventListener('click', () => {
 function syncFullscreenButton() {
   const expanded = Boolean(document.fullscreenElement) || page.classList.contains(fallbackClass);
   fullscreenButton.setAttribute('aria-pressed', String(expanded));
-  fullscreenButton.textContent = expanded ? 'Дэлгэцээс гарах' : 'Бүтэн дэлгэц';
+  fullscreenButton.querySelector('.button-label').textContent = expanded ? 'Дэлгэцээс гарах' : 'Бүтэн дэлгэц';
 }
 fullscreenButton.addEventListener('click', async () => {
   if (document.fullscreenElement) {
