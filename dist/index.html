@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Кубын орой, ирмэг, талс, дэлгээсийг интерактив 3D загвар дээр судлаарай.">
+<title>Кубын ертөнц</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="cube.js"></script>
+</head>
+<body>
+<main class="shell">
+<header class="mast"><div class="logo"><span class="mark" aria-hidden="true">◇</span> КУБЫН ЕРТӨНЦ</div><span class="subject">Орон зайн геометр</span></header>
+<div class="layout">
+<section class="lesson" aria-live="polite">
+<div class="eyebrow" id="topic">ТАНИЛЦУУЛГА</div>
+<h1 id="title">Куб гэж<br>юу вэ?</h1>
+<p id="description">Куб бол зургаан ижил квадрат талстай биет. Түүний бүх ирмэг ижил урттай.</p>
+<div class="fact"><span id="value">6 · 12 · 8</span><span id="detail">талс · ирмэг · орой</span></div>
+</section>
+<section class="stage" aria-label="Кубын интерактив загвар">
+<canvas id="scene" tabindex="0" aria-label="Кубын 3D дүрслэл. Сумтай товчоор эргүүлнэ."></canvas>
+<div class="stage-top"><span><i></i> 3D ЗАГВАР</span><button id="reset" type="button">Эхний байрлал</button></div>
+<div class="stage-bottom"><span id="hint">Чирж эргүүлээрэй</span><div id="fold-control" hidden><label for="fold">Дэлгэх</label><input id="fold" type="range" min="0" max="100" value="100"></div></div>
+</section>
+</div>
+<nav class="chapters" aria-label="Хичээлийн слайдууд">
+<button type="button" aria-current="step">Куб</button><button type="button">Орой</button><button type="button">Ирмэг</button><button type="button">Талс</button><button type="button">Дэлгээс</button><button type="button">Хэмжээс</button>
+</nav>
+</main>
+</body>
+</html>
