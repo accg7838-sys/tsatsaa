@@ -40,3 +40,18 @@ input{width:clamp(72px,13vw,126px);accent-color:#be93ff}
 @media(max-width:470px){.shell{padding:0 12px 16px}.subject{display:none}.chapters{grid-template-columns:repeat(3,1fr);gap:4px}.chapters button{padding:9px 4px}.stage-top,.stage-bottom{left:10px;right:10px}.stage-top{top:10px}.stage-bottom{bottom:12px}.stage{border-radius:17px}}
 
 @media(max-width:470px){.stage-actions button{font-size:.75rem;padding:7px 6px}}
+
+.mast-actions{display:flex;align-items:center;gap:16px}
+#fullscreen{border:1px solid #70539d;border-radius:9px;background:#261a3e;padding:8px 12px;font-size:.875rem;white-space:nowrap}
+#fullscreen:hover{background:#352349}
+:root:fullscreen,:root.fullscreen-fallback{background:#100d1b}
+:root.fullscreen-fallback .shell{max-width:none}
+:root:fullscreen .shell{max-width:1600px}
+@media(min-width:801px){
+  :root:fullscreen .stage,:root.fullscreen-fallback .stage{height:clamp(345px,calc(100dvh - 245px),900px)}
+}
+@media(max-width:470px){
+  .mast .logo{gap:6px;font-size:.72rem;letter-spacing:.07em}
+  .mast .mark{width:32px;height:32px}
+  #fullscreen{padding:7px 8px}
+}

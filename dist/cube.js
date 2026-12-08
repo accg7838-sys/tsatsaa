@@ -12,6 +12,9 @@ const canvas = byId('scene');
 const ctx = canvas.getContext('2d');
 const buttons = [...document.querySelectorAll('.chapters button')];
 const foldInput = byId('fold');
+const fullscreenButton = byId('fullscreen');
+const page = document.documentElement;
+const fallbackClass = 'fullscreen-fallback';
 const lessonBlocks = [...document.querySelectorAll('.lesson > *')];
 let textAnimations = [];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -107,6 +110,35 @@ byId('replay').addEventListener('click', () => {
     reset();
   }
 });
+function syncFullscreenButton() {
+  const expanded = Boolean(document.fullscreenElement) || page.classList.contains(fallbackClass);
+  fullscreenButton.setAttribute('aria-pressed', String(expanded));
+  fullscreenButton.textContent = expanded ? 'Дэлгэцээс гарах' : 'Бүтэн дэлгэц';
+}
+fullscreenButton.addEventListener('click', async () => {
+  if (document.fullscreenElement) {
+    await document.exitFullscreen();
+  } else if (page.classList.contains(fallbackClass)) {
+    page.classList.remove(fallbackClass);
+  } else if (document.fullscreenEnabled && page.requestFullscreen) {
+    try {
+      await page.requestFullscreen();
+    } catch {
+      page.classList.add(fallbackClass);
+    }
+  } else {
+    page.classList.add(fallbackClass);
+  }
+  syncFullscreenButton();
+});
+document.addEventListener('fullscreenchange', syncFullscreenButton);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && page.classList.contains(fallbackClass)) {
+    page.classList.remove(fallbackClass);
+    syncFullscreenButton();
+  }
+});
+
 canvas.addEventListener('keydown', event => {
   const directions = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]};
   const direction = directions[event.key];
