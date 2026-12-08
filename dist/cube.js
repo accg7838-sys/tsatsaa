@@ -18,7 +18,7 @@ const start = { yaw: -.57, pitch: -.39 };
 let width, height, chapter = 0, fold = 0, targetFold = 0;
 let yaw = start.yaw, pitch = start.pitch, targetYaw = yaw, targetPitch = pitch;
 let savedView = { ...start };
-let faceHighlight = 0, structure = 0, introTime = 0;
+let faceHighlight = 0, structure = 0, spinRate = 0;
 let drag, previousTime = 0, floatTime = 0, animationTime = 0;
 const clamp = value => Math.max(0, Math.min(1,value));
 const smooth = value => {
@@ -41,7 +41,9 @@ const multiply = (a,n) => a.map(v => v*n);
 const midpoint = (a,b) => multiply(add(a,b), .5);
 
 function reset() {
-  targetYaw = chapter === 4 ? 0 : start.yaw;
+  const angle = chapter === 4 ? 0 : start.yaw;
+  const fullTurn = 2*Math.PI;
+  targetYaw = angle + fullTurn*Math.round((yaw-angle)/fullTurn);
   targetPitch = chapter === 4 ? 0 : start.pitch;
 }
 function select(index) {
@@ -77,7 +79,7 @@ foldInput.addEventListener('input', () => { targetFold = Number(foldInput.value)
 byId('reset').addEventListener('click', reset);
 byId('replay').addEventListener('click', () => {
   animationTime = 0;
-  if (chapter === 0) introTime = 0;
+  if (chapter === 0) spinRate = 0;
   if (chapter === 4) {
     foldInput.value = '100';
     fold = 0;
@@ -169,9 +171,17 @@ function draw(time) {
   const dt = Math.min(time - previousTime, 50);
   previousTime = time;
   animationTime += dt;
-  introTime += dt;
   const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/95);
   if (!reducedMotion.matches) floatTime += dt;
+  if (chapter === 0 && !drag && !reducedMotion.matches) {
+    const cruisingSpeed = 2*Math.PI/14000;
+    spinRate += (cruisingSpeed-spinRate)*(1-Math.exp(-dt/280));
+    const turn = spinRate*dt;
+    yaw += turn;
+    targetYaw += turn;
+  } else {
+    spinRate = 0;
+  }
   yaw += (targetYaw-yaw)*ease;
   pitch += (targetPitch-pitch)*ease;
   const foldEase = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/310);
@@ -204,8 +214,7 @@ function draw(time) {
   const cubeScale = Math.min(width*.205,height*.235);
   const netScale = Math.min(width*.102,height*.115);
   const scale = cubeScale + (netScale-cubeScale)*fold;
-  const introTurn = reducedMotion.matches ? 0 : .9*(1-smooth(introTime/1450));
-  const cy = Math.cos(yaw+introTurn), sy = Math.sin(yaw+introTurn);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   function project([rawX,y,rawZ]) {
     const x = rawX-fold;
