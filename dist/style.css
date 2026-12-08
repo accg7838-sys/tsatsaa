@@ -55,3 +55,15 @@ input{width:clamp(72px,13vw,126px);accent-color:#be93ff}
   .mast .mark{width:32px;height:32px}
   #fullscreen{padding:7px 8px}
 }
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  button{
+    transition:transform 220ms cubic-bezier(.2,.7,.25,1),background-color 180ms ease,border-color 180ms ease;
+  }
+  button:hover{
+    transform:translateX(4px);
+  }
+  button:active{
+    transform:translateX(2px);
+  }
+}
