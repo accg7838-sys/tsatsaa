@@ -12,6 +12,8 @@ const canvas = byId('scene');
 const ctx = canvas.getContext('2d');
 const buttons = [...document.querySelectorAll('.chapters button')];
 const foldInput = byId('fold');
+const lessonBlocks = [...document.querySelectorAll('.lesson > *')];
+let textAnimations = [];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const palette = [[129,72,211],[104,67,194],[170,92,227],[87,66,163],[192,113,246],[118,81,205]];
 const start = { yaw: -.57, pitch: -.39 };
@@ -46,7 +48,24 @@ function reset() {
   targetYaw = angle + fullTurn*Math.round((yaw-angle)/fullTurn);
   targetPitch = chapter === 4 ? 0 : start.pitch;
 }
+function animateLesson(direction) {
+  textAnimations.forEach(animation => animation.cancel());
+  textAnimations = [];
+  if (reducedMotion.matches) return;
+  textAnimations = lessonBlocks.map((block,i) => block.animate(
+    [
+      {transform:`translateX(${direction*22}px)`, opacity:0},
+      {transform:'translateX(0)', opacity:1}
+    ],
+    {duration:430, delay:i*50, easing:'cubic-bezier(.2,.7,.2,1)', fill:'backwards'}
+  ));
+}
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) textAnimations.forEach(animation => animation.cancel());
+});
+
 function select(index) {
+  const direction = Math.sign(index-chapter);
   const enteringNet = chapter !== 4 && index === 4;
   const leavingNet = chapter === 4 && index !== 4;
   if (enteringNet) savedView = {yaw:targetYaw, pitch:targetPitch};
@@ -54,6 +73,7 @@ function select(index) {
   animationTime = 0;
   const ids = ['topic','title','description','value','detail'];
   ids.forEach((id,i) => { byId(id).textContent = lessons[index][i]; });
+  if (direction) animateLesson(direction);
   buttons.forEach((button,i) => {
     if (i === index) button.setAttribute('aria-current','step');
     else button.removeAttribute('aria-current');
