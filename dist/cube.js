@@ -17,7 +17,14 @@ const palette = [[129,72,211],[104,67,194],[170,92,227],[87,66,163],[192,113,246
 const start = { yaw: -.57, pitch: -.39 };
 let width, height, chapter = 0, fold = 0, targetFold = 0;
 let yaw = start.yaw, pitch = start.pitch, targetYaw = yaw, targetPitch = pitch;
-let drag, previousTime = 0, floatTime = 0;
+let drag, previousTime = 0, floatTime = 0, animationTime = 0;
+const clamp = value => Math.max(0, Math.min(1,value));
+const smooth = value => {
+  const t = clamp(value);
+  return t*t*(3-2*t);
+};
+const reveal = (index, interval = 100) =>
+  reducedMotion.matches ? 1 : smooth((animationTime-index*interval)/220);
 let seed = 815;
 function random() {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -38,6 +45,7 @@ function reset() {
 function select(index) {
   const changedView = (chapter === 4) !== (index === 4);
   chapter = index;
+  animationTime = 0;
   const ids = ['topic','title','description','value','detail'];
   ids.forEach((id,i) => { byId(id).textContent = lessons[index][i]; });
   buttons.forEach((button,i) => {
@@ -59,6 +67,15 @@ document.querySelector('.chapters').addEventListener('keydown', event => {
 });
 foldInput.addEventListener('input', () => { targetFold = Number(foldInput.value)/100; });
 byId('reset').addEventListener('click', reset);
+byId('replay').addEventListener('click', () => {
+  animationTime = 0;
+  if (chapter === 4) {
+    foldInput.value = '100';
+    fold = 0;
+    targetFold = 1;
+    reset();
+  }
+});
 canvas.addEventListener('keydown', event => {
   const directions = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]};
   const direction = directions[event.key];
@@ -142,11 +159,13 @@ function draw(time) {
   if (!width || !height) return;
   const dt = Math.min(time - previousTime, 50);
   previousTime = time;
+  animationTime += dt;
   const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/95);
   if (!reducedMotion.matches) floatTime += dt;
   yaw += (targetYaw-yaw)*ease;
   pitch += (targetPitch-pitch)*ease;
-  fold += (targetFold-fold)*ease;
+  const foldEase = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/310);
+  fold += (targetFold-fold)*foldEase;
   ctx.clearRect(0,0,width,height);
   for (const [x,y,size,phase] of stars) {
     const opacity = .18 + size*.5 + Math.sin(floatTime/1100+phase*9)*.11;
@@ -171,7 +190,9 @@ function draw(time) {
   const cubeScale = Math.min(width*.205,height*.235);
   const netScale = Math.min(width*.102,height*.115);
   const scale = cubeScale + (netScale-cubeScale)*fold;
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const introTurn = chapter === 0 && !drag && !reducedMotion.matches ? .9*(1-smooth(animationTime/1450)) : 0;
+  const cy = Math.cos(yaw+introTurn), sy = Math.sin(yaw+introTurn);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
   function project([rawX,y,rawZ]) {
     const x = rawX-fold;
     const z = rawZ+fold;
@@ -204,27 +225,41 @@ function draw(time) {
     ctx.shadowBlur = 10;
     ctx.stroke();
     ctx.shadowBlur = 0;
-    if (chapter === 3 || chapter === 4) label(center,i+1,'#d6abff');
+    if (chapter === 3 || chapter === 4) {
+      ctx.globalAlpha = reveal(i,145);
+      label(center,i+1,'#d6abff');
+      ctx.globalAlpha = 1;
+    }
   }
   if (chapter === 1 || chapter === 2) {
-    edges.forEach(([a,b]) => {
-      path([project(a),project(b)]);
+    edges.forEach(([a,b],i) => {
+      const progress = chapter === 2 ? reveal(i,105) : 1;
+      if (progress === 0) return;
+      const start = project(a), end = project(b);
+      path([start, start.map((value,k) => value+(end[k]-value)*progress)]);
       ctx.strokeStyle = chapter === 2 ? '#f3c8ff' : '#a98bd1';
       ctx.lineWidth = chapter === 2 ? 2 : 1;
       ctx.stroke();
     });
     const markers = chapter === 1 ? vertices : edges.map(([a,b]) => midpoint(a,b));
     markers.map((point,i) => ({point:project(point),i})).sort((a,b) => a.point[2]-b.point[2]).forEach(({point,i}) => {
-      label(point,i+1,chapter === 1 ? '#ead5ff' : '#ffc4f7', 10);
+      const progress = chapter === 1 ? reveal(i,120) : reveal(i+2,105);
+      if (progress === 0) return;
+      ctx.globalAlpha = progress;
+      label(point,i+1,chapter === 1 ? '#ead5ff' : '#ffc4f7', 6+4*progress);
+      ctx.globalAlpha = 1;
     });
   }
   if (chapter === 5) {
-    const edge = [[-1,-1,1],[1,-1,1]];
+    const progress = reveal(0);
+    const edge = [[-1,-1,1],[-1+2*progress,-1,1]];
     path(edge.map(project));
     ctx.strokeStyle = '#ffe0ff';
     ctx.lineWidth = 3;
     ctx.stroke();
-    label(project(midpoint(...edge)),'a','#ffe0ff');
+    ctx.globalAlpha = progress;
+    label(project([0,-1,1]),'a','#ffe0ff');
+    ctx.globalAlpha = 1;
   }
 }
 requestAnimationFrame(draw);
