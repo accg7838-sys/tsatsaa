@@ -17,6 +17,8 @@ const palette = [[129,72,211],[104,67,194],[170,92,227],[87,66,163],[192,113,246
 const start = { yaw: -.57, pitch: -.39 };
 let width, height, chapter = 0, fold = 0, targetFold = 0;
 let yaw = start.yaw, pitch = start.pitch, targetYaw = yaw, targetPitch = pitch;
+let savedView = { ...start };
+let faceHighlight = 0, structure = 0, introTime = 0;
 let drag, previousTime = 0, floatTime = 0, animationTime = 0;
 const clamp = value => Math.max(0, Math.min(1,value));
 const smooth = value => {
@@ -43,7 +45,9 @@ function reset() {
   targetPitch = chapter === 4 ? 0 : start.pitch;
 }
 function select(index) {
-  const changedView = (chapter === 4) !== (index === 4);
+  const enteringNet = chapter !== 4 && index === 4;
+  const leavingNet = chapter === 4 && index !== 4;
+  if (enteringNet) savedView = {yaw:targetYaw, pitch:targetPitch};
   chapter = index;
   animationTime = 0;
   const ids = ['topic','title','description','value','detail'];
@@ -55,7 +59,11 @@ function select(index) {
   byId('fold-control').hidden = index !== 4;
   byId('hint').textContent = index === 4 ? 'Эвхэх ↔ Дэлгэх' : 'Чирж эргүүлээрэй';
   targetFold = index === 4 ? Number(foldInput.value)/100 : 0;
-  if (changedView) reset();
+  if (enteringNet) reset();
+  if (leavingNet) {
+    targetYaw = savedView.yaw;
+    targetPitch = savedView.pitch;
+  }
 }
 buttons.forEach((button,i) => button.addEventListener('click', () => select(i)));
 document.querySelector('.chapters').addEventListener('keydown', event => {
@@ -69,6 +77,7 @@ foldInput.addEventListener('input', () => { targetFold = Number(foldInput.value)
 byId('reset').addEventListener('click', reset);
 byId('replay').addEventListener('click', () => {
   animationTime = 0;
+  if (chapter === 0) introTime = 0;
   if (chapter === 4) {
     foldInput.value = '100';
     fold = 0;
@@ -160,12 +169,17 @@ function draw(time) {
   const dt = Math.min(time - previousTime, 50);
   previousTime = time;
   animationTime += dt;
+  introTime += dt;
   const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/95);
   if (!reducedMotion.matches) floatTime += dt;
   yaw += (targetYaw-yaw)*ease;
   pitch += (targetPitch-pitch)*ease;
   const foldEase = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/310);
   fold += (targetFold-fold)*foldEase;
+  const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/230);
+  const showStructure = chapter === 1 || chapter === 2;
+  structure += (Number(showStructure)-structure)*blend;
+  faceHighlight += (Number(chapter === 3 || chapter === 4)-faceHighlight)*blend;
   ctx.clearRect(0,0,width,height);
   for (const [x,y,size,phase] of stars) {
     const opacity = .18 + size*.5 + Math.sin(floatTime/1100+phase*9)*.11;
@@ -190,7 +204,7 @@ function draw(time) {
   const cubeScale = Math.min(width*.205,height*.235);
   const netScale = Math.min(width*.102,height*.115);
   const scale = cubeScale + (netScale-cubeScale)*fold;
-  const introTurn = chapter === 0 && !drag && !reducedMotion.matches ? .9*(1-smooth(animationTime/1450)) : 0;
+  const introTurn = reducedMotion.matches ? 0 : .9*(1-smooth(introTime/1450));
   const cy = Math.cos(yaw+introTurn), sy = Math.sin(yaw+introTurn);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   function project([rawX,y,rawZ]) {
@@ -212,19 +226,24 @@ function draw(time) {
     const bottom = Math.max(...points.map(p => p[1]));
     const rgb = palette[i].join(',');
     const gradient = ctx.createLinearGradient(0,top,0,bottom+.01);
-    const transparent = chapter === 1 || chapter === 2;
-    gradient.addColorStop(0,'rgba('+rgb+','+(transparent ? .23 : .91)+')');
-    gradient.addColorStop(1,'rgba('+rgb+','+(transparent ? .10 : .63)+')');
+    gradient.addColorStop(0,'rgba('+rgb+','+(.91-.16*structure)+')');
+    gradient.addColorStop(1,'rgba('+rgb+','+(.69-.13*structure)+')');
     path(points);
     ctx.closePath();
     ctx.fillStyle = gradient;
     ctx.fill();
-    ctx.strokeStyle = chapter === 3 || chapter === 4 ? '#dfbcff' : '#bd94ff';
+    ctx.strokeStyle = '#bd94ff';
     ctx.lineWidth = 1.55;
     ctx.shadowColor = '#a35dff';
     ctx.shadowBlur = 10;
     ctx.stroke();
     ctx.shadowBlur = 0;
+    if (faceHighlight > .005) {
+      ctx.globalAlpha = .65*faceHighlight;
+      ctx.strokeStyle = '#f0ceff';
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     if (chapter === 3 || chapter === 4) {
       ctx.globalAlpha = reveal(i,145);
       label(center,i+1,'#d6abff');
@@ -237,9 +256,14 @@ function draw(time) {
       if (progress === 0) return;
       const start = project(a), end = project(b);
       path([start, start.map((value,k) => value+(end[k]-value)*progress)]);
+      const back = (start[2]+end[2])/2 < 0;
+      ctx.globalAlpha = structure*(back ? .47 : 1);
+      ctx.setLineDash(back ? [4,6] : []);
       ctx.strokeStyle = chapter === 2 ? '#f3c8ff' : '#a98bd1';
       ctx.lineWidth = chapter === 2 ? 2 : 1;
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
     });
     const markers = chapter === 1 ? vertices : edges.map(([a,b]) => midpoint(a,b));
     markers.map((point,i) => ({point:project(point),i})).sort((a,b) => a.point[2]-b.point[2]).forEach(({point,i}) => {
