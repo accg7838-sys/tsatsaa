@@ -60,7 +60,7 @@ function animateLesson(direction) {
       {transform:`translateX(${direction*22}px)`, opacity:0},
       {transform:'translateX(0)', opacity:1}
     ],
-    {duration:430, delay:i*50, easing:'cubic-bezier(.2,.7,.2,1)', fill:'backwards'}
+    {duration:560, delay:i*65, easing:'cubic-bezier(.2,.7,.2,1)', fill:'backwards'}
   ));
 }
 reducedMotion.addEventListener('change', () => {
